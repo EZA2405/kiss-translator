@@ -641,9 +641,14 @@ export default function PopupCont({
       if (activeRef.current) setEditorOpening(false);
     }
   }, [canEditRule, processActions, sendPageMessage, resetLater]);
+  const siteRulePattern =
+    selectedDomain && /^https?:\/\//i.test(currentHref)
+      ? `://${selectedDomain}/`
+      : selectedDomain;
+
   const handleSaveRule = useCallback(async () => {
     if (
-      !selectedDomain ||
+      !siteRulePattern ||
       savePendingRef.current ||
       ruleUpdatePendingRef.current ||
       translationTogglePendingRef.current
@@ -651,7 +656,7 @@ export default function PopupCont({
       return;
     savePendingRef.current = true;
     setSaveStatus("saving");
-    const savedRule = { ...ruleRef.current, pattern: selectedDomain };
+    const savedRule = { ...ruleRef.current, pattern: siteRulePattern };
     try {
       const response =
         isExt && isContent
@@ -670,7 +675,7 @@ export default function PopupCont({
     } finally {
       savePendingRef.current = false;
     }
-  }, [selectedDomain, isContent]);
+  }, [siteRulePattern, isContent]);
 
   useEffect(() => {
     let active = true;
@@ -780,7 +785,9 @@ export default function PopupCont({
       normalizedValue(name, baselineRule?.[name])
   );
   const isDirty = (name) => dirtyFields.includes(name);
-  const hasSavedRule = savedPatterns.includes(selectedDomain);
+  const hasSavedRule =
+    savedPatterns.includes(siteRulePattern) ||
+    savedPatterns.includes(selectedDomain);
   const saved = hasSavedRule && !dirtyFields.length;
   const blockedControls = isInCurrentBlacklist || !canTranslatePage;
   const fieldLabels = {
